@@ -13,3 +13,19 @@ jobs:
       - run: npm test
       - run: npm run test:http
       - run: npm run test:browser
+  mac-host:
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install and restart the Mac login service
+        run: |
+          ./Start-Board.command --local > "$RUNNER_TEMP/first-launch.log"
+          ./Start-Board.command --local > "$RUNNER_TEMP/second-launch.log"
+          curl -fsS http://127.0.0.1:8787/join | grep -q 'Claim your invite'
+          ./Start-Board.command --public > "$RUNNER_TEMP/public-launch.log"
+          curl -fsS -H 'Host: badassblacksheep.org' http://127.0.0.1:8787/ | grep -q 'Members’ entrance'
+          launchctl bootout "gui/$(id -u)/org.badassblacksheep.board"

@@ -56,6 +56,7 @@ try {
     browserName: 'chrome', 'goog:chromeOptions': chromeOptions,
   } } });
   session = '/session/' + result.sessionId;
+  await call(session + '/timeouts', { implicit: 3500 });
   await call(session + '/url', { url: local + '/join' });
   await fill('[name=code]', code);
   await fill('[name=handle]', 'Fleece');
@@ -67,6 +68,15 @@ try {
   await click('form[action="/invites"] button');
   assert.match(await call(await element('aside.notice code') + '/text'), /^[\w-]{43}$/);
   console.log('Chrome submitted the owner and invitation forms successfully.');
+} catch (error) {
+  if (session) {
+    const view = await call(session + '/execute/sync', {
+      script: "return {title: document.title, path: location.pathname, heading: document.querySelector('h1')?.textContent, notices: [...document.querySelectorAll('main .pad > p')].map(p => p.textContent).join(' ').slice(0,300)}",
+      args: [],
+    }).catch(() => ({}));
+    console.error('Visible browser state:', JSON.stringify(view).replace(/[\w-]{40,}/g, '[redacted]'));
+  }
+  throw error;
 } finally {
   if (session) await call(session, undefined, 'DELETE').catch(() => {});
   for (const { child } of children) child.kill('SIGTERM');
