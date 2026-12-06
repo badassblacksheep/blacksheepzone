@@ -9,6 +9,7 @@
     "start": "node board/server.mjs",
     "owner": "node board/manage.mjs owner",
     "test": "node --test test/*.test.mjs",
-    "test:http": "node test/http-smoke.mjs"
+    "test:http": "node test/http-smoke.mjs",
+    "test:browser": "node test/browser-smoke.mjs"
   }
 }

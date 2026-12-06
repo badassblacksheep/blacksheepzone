@@ -12,3 +12,4 @@ jobs:
           node-version: 24
       - run: npm test
       - run: npm run test:http
+      - run: npm run test:browser

@@ -245,7 +245,7 @@ export function makeBoard(db, origin) {
     response.headers.set(
         'content-security-policy',
         'default-src \'none\'; img-src \'self\'; style-src \'self\'; form-action \'self\'; frame-ancestors \'none\'; base-uri \'none\'');
-    response.headers.set('referrer-policy', 'no-referrer');
+    response.headers.set('referrer-policy', 'same-origin');
     response.headers.set('x-content-type-options', 'nosniff');
     return response;
   };
