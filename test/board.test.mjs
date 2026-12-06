@@ -95,3 +95,43 @@ test('expired codes and sessions are denied; account handle conflicts preserve t
   db.prepare('UPDATE sessions SET expires=?').run(now() - 1);
   assert.equal((await request('/mail', undefined, m)).status, 303);
 });
+
+test('roster is members-only, lists every other camper once, and lets members edit only their own contact', async () => {
+  const contact = {name: 'Fleece & Wool', email: 'fleece+camp@example.test', phone: '+1 (206) 555-0100'};
+  for (const path of ['/', '/join']) assert.doesNotMatch(await (await request(path)).text(), /Camp Roster/);
+  for (const path of ['/roster', '/roster/me']) {
+    const response = await request(path);
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get('location'), '/');
+    assert.match(response.headers.get('cache-control'), /private, no-store/);
+  }
+  assert.equal((await request('/roster/me', contact)).status, 401);
+  const owner = await member('Wool', 'owner');
+  assert.match(await (await request('/roster', undefined, owner)).text(), /No other campers have joined/);
+  const first = await member('Fleece'), second = await member('Aster');
+  const ownerId = db.prepare('SELECT id FROM members WHERE owner=1').get().id;
+  const write = await request('/roster/me', {...contact, member_id: ownerId}, first);
+  assert.equal(write.status, 303);
+  assert.equal((await request('/roster/me', contact, second, 'https://other.example')).status, 403);
+  const getRoster = async cookie => {
+    const res = await request('/roster', undefined, cookie);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('cache-control'), /private, no-store/);
+    const html = await res.text();
+    assert.match(html, /href="\/roster" aria-current="page">Camp Roster/);
+    return html.match(/<tbody>([\s\S]*?)<\/tbody>/)[1];
+  };
+  const rows = await getRoster(owner);
+  assert.equal((rows.match(/<tr>/g) || []).length, 2);
+  assert.match(rows, /@Aster[\s\S]+@Fleece/);
+  assert.match(rows, /Fleece &amp; Wool/);
+  assert.ok(rows.includes(contact.email) && rows.includes(contact.phone));
+  assert.doesNotMatch(rows, /@Wool/);
+  assert.doesNotMatch(await getRoster(first), /@Fleece|fleece\+camp|555-0100/);
+  assert.match(await getRoster(second), /@Wool/);
+  assert.equal((await request('/roster/me', {...contact, email: 'invalid'}, first)).status, 400);
+  assert.equal((await request('/roster/me', {...contact, name: 'x'.repeat(81)}, first)).status, 400);
+  assert.ok((await getRoster(owner)).includes(contact.email));
+  assert.equal((await request('/roster/me', {name: '', email: '', phone: ''}, first)).status, 303);
+  assert.doesNotMatch(await getRoster(owner), /fleece\+camp|555-0100/);
+});

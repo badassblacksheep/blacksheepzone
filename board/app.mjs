@@ -164,6 +164,36 @@ export function makeBoard(db, origin) {
           ...(c ? [c] : []), pageSize + 1, page * pageSize);
       return text(view.board(member, rows.slice(0, pageSize), c, page, rows.length > pageSize));
     }
+    if (path === '/roster' && !post) {
+      const campers = many(
+          `SELECT m.id, m.handle, c.name, c.email, c.phone FROM members m
+           LEFT JOIN roster_contacts c ON c.member_id = m.id
+           WHERE m.id <> ? ORDER BY m.handle COLLATE NOCASE`, member.id);
+      return text(view.roster(member, campers, url.searchParams.get('saved') === '1'));
+    }
+    if (path === '/roster/me') {
+      if (!post) {
+        const contact = one('SELECT name, email, phone FROM roster_contacts WHERE member_id = ?', member.id);
+        return text(view.editContact(member, contact ?? {}));
+      }
+      const contact = {};
+      for (const {key} of view.contactFields) {
+        if (!data.has(key)) bad(400, 'Incomplete contact form. Reopen your contact details and try again.');
+        contact[key] = data.get(key).trim();
+      }
+      for (const {key, label, max} of view.contactFields) {
+        if (contact[key].length > max || /[\x00-\x1f\x7f]/.test(contact[key])) {
+          return text(view.editContact(member, contact, `Enter ${label.toLowerCase()} on one line, up to ${max} characters.`), 400);
+        }
+      }
+      if (contact.email && !/^[^\s@]+@[^\s@]+$/.test(contact.email)) {
+        return text(view.editContact(member, contact, 'Enter a valid email address or leave it blank.'), 400);
+      }
+      run(`INSERT INTO roster_contacts(member_id, name, email, phone) VALUES(?, ?, ?, ?)
+           ON CONFLICT(member_id) DO UPDATE SET name=excluded.name, email=excluded.email, phone=excluded.phone`,
+          member.id, contact.name, contact.email, contact.phone);
+      return redirect('/roster?saved=1');
+    }
     if (path === '/new') {
       if (!post) return text(view.newTopic(member));
       const category = field(data, 'category', 30);

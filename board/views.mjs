@@ -30,10 +30,10 @@ const panel = (t, content, cls = '') =>
 const form = (path, fields, button) => `<form method="post" action="${path}">${fields}${btn(button)}</form>`;
 export function frame(title, section, member, inner) {
   const nav = member ?
-      [['/', 'Topic board'], ['/mail', 'Mailbox'], ...(member.owner ? [['/invites', 'Invitations']] : [])] :
+      [['/', 'Topic board'], ['/roster', 'Camp Roster'], ['/mail', 'Mailbox'], ...(member.owner ? [['/invites', 'Invitations']] : [])] :
       [['/', 'Sign in'], ['/join', 'Use an invite']];
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#080710"><title>${
-      esc(title)} · Black Sheep Zone</title><link rel="icon" href="/ram.webp"><link rel="stylesheet" href="/board.css?v=baaabs-1"></head><body>
+      esc(title)} · Black Sheep Zone</title><link rel="icon" href="/ram.webp"><link rel="stylesheet" href="/board.css?v=roster-1"></head><body>
   <a class="skip" href="#main">Skip to content</a><div class="shell"><header><div class="mast"><img src="/ram.webp" alt="" width="84" height="84"><div><p>Seattle camp bulletin board</p><a class="brand" href="/">Black Sheep Zone</a></div><span class="stamp" aria-label="Black Sheep Zone Bulletin Board System">BSZ<br>BBS</span></div>
   <nav aria-label="Board navigation">${
       nav.map(([url, t]) => `<a href="${url}" ${t === section ? 'aria-current="page"' : ''}>${t}</a>`).join('')}${
@@ -136,6 +136,40 @@ export function thread(m, t, replies, p, more) {
                            '<p class="pad">No replies yet.</p>'}</section>${pager(topicLink(t.id), p, more)}${
           panel('Post a reply', form(topicLink(t.id), bodyField('Your reply'), 'Post reply'))}`);
 }
+export const contactFields = [
+  {key: 'name', label: 'Name or playa name', type: 'text', max: 80, autocomplete: 'nickname'},
+  {key: 'email', label: 'Email', type: 'email', max: 254, autocomplete: 'email'},
+  {key: 'phone', label: 'Phone', type: 'tel', max: 40, autocomplete: 'tel'},
+];
+
+export function roster(member, campers, saved) {
+  const rows = campers.map(camper => {
+    const email = camper.email
+        ? `<a href="mailto:${esc(encodeURIComponent(camper.email).replace('%40', '@'))}">${esc(camper.email)}</a>`
+        : '—';
+    return `<tr><th scope="row"><a href="/mail/${camper.id}" aria-label="Message @${esc(camper.handle)}">@${esc(camper.handle)}</a></th>
+      <td>${esc(camper.name || '—')}</td><td>${email}</td><td>${esc(camper.phone || '—')}</td></tr>`;
+  }).join('');
+  const table = `<div class="roster-scroll" role="region" aria-label="Camp contacts" tabindex="0">
+    <table class="roster-grid" aria-label="Camp Roster"><thead><tr><th scope="col">Board handle</th>
+    ${contactFields.map(f => `<th scope="col">${f.label}</th>`).join('')}</tr></thead>
+    <tbody>${rows || '<tr><td colspan="4">No other campers have joined yet.</td></tr>'}</tbody></table></div>`;
+  return frame('Camp Roster', 'Camp Roster', member,
+      `<div class="heading"><h1>Camp Roster</h1>${linkButton('/roster/me', 'Edit my contact details')}</div>
+       ${saved ? '<p class="notice" role="status">Your contact details were saved.</p>' : ''}${table}`);
+}
+
+export function editContact(member, contact, error = '') {
+  const inputs = contactFields.map(({key, label, type, max, autocomplete}) =>
+      `<label>${label}<input name="${key}" type="${type}" maxlength="${max}" autocomplete="${autocomplete}"
+        value="${esc(contact[key])}"></label>`).join('');
+  return frame('My contact details', 'Camp Roster', member,
+      `<p class="crumb"><a href="/roster">← Camp Roster</a></p><h1>My contact details</h1>
+       <p>Only signed-in campmates can see these details. Leave a field blank to keep it off the roster.</p>
+       ${error ? `<p class="notice" role="alert">${esc(error)}</p>` : ''}
+       ${panel('@' + esc(member.handle), form('/roster/me', inputs, 'Save contact details'))}`);
+}
+
 export function mailbox(m, peers) {
   return frame(
       'Mailbox', 'Mailbox', m,

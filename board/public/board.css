@@ -356,6 +356,42 @@ textarea {
   border-color:var(--orchid);
 }
 
+.roster-scroll {
+  overflow-x:auto;
+  border:1px solid var(--rule);
+  box-shadow:3px 3px 0 var(--shadow);
+}
+
+.roster-scroll:focus-visible {
+  outline:3px solid var(--aqua);
+  outline-offset:3px;
+}
+
+.roster-grid {
+  width:100%;
+  min-width:39rem;
+  border-collapse:collapse;
+  background:var(--surface);
+  font:.9rem/1.5 var(--mono);
+}
+
+.roster-grid th,.roster-grid td {
+  padding:.65rem .85rem;
+  border:1px solid var(--rule);
+  text-align:left;
+  vertical-align:top;
+  overflow-wrap:anywhere;
+}
+
+.roster-grid thead {
+  background:var(--shadow);
+  color:var(--orchid);
+}
+
+.roster-grid tbody tr:nth-child(even) {
+  background:var(--panel);
+}
+
 .list,.people {
   padding:0;
   margin:0;

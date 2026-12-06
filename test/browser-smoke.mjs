@@ -63,6 +63,12 @@ try {
   await fill('[name=password]', 'camp board test passphrase');
   await click('form[action="/join"] button');
   assert.equal(await call(session + '/title'), 'Topic board · Black Sheep Zone');
+  await click('a[href="/roster"]');
+  assert.equal(await call(session + '/title'), 'Camp Roster · Black Sheep Zone');
+  await click('a[href="/roster/me"]');
+  await fill('[name=name]', 'Fleece');
+  await click('form[action="/roster/me"] button');
+  assert.equal(await call(await element('[role=status]') + '/text'), 'Your contact details were saved.');
   await click('a[href="/invites"]');
   await fill('[name=label]', 'guest');
   await click('form[action="/invites"] button');

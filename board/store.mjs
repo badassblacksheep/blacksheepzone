@@ -20,6 +20,9 @@ export function openStore(file = process.env.BOARD_DB || 'data/board.sqlite') {
       id INTEGER PRIMARY KEY, handle TEXT UNIQUE COLLATE NOCASE NOT NULL,
       password TEXT NOT NULL, owner INTEGER NOT NULL DEFAULT 0 CHECK(owner IN (0,1)));
     CREATE UNIQUE INDEX IF NOT EXISTS one_owner ON members(owner) WHERE owner=1;
+    CREATE TABLE IF NOT EXISTS roster_contacts(
+      member_id INTEGER PRIMARY KEY REFERENCES members(id) ON DELETE CASCADE,
+      name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS invites(
       id INTEGER PRIMARY KEY, digest TEXT NOT NULL UNIQUE, label TEXT NOT NULL,
       kind TEXT NOT NULL CHECK(kind IN ('owner','member','reset')),
