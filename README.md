@@ -12,3 +12,9 @@ Gay-friendly, queer-friendly, military-veteran-friendly, and glad of good compan
 - [BAAABS vehicle repository](https://github.com/badassblacksheep/baaabs) — the website, model, and build documentation for Earl and the sheep. [Explore the 3D model](https://baaabs.org/model/)
 
 This repository is the working home for camp planning. The [original formation guide](https://github.com/badassblacksheep/baaabs/blob/a32df0a5e6379841851406801f7357d6aac3c679/docs/project/camp-formation.md) was copied here in December 2026. Personal contact details, travel plans, and the crew roster belong in private correspondence.
+
+## Camp bulletin board
+
+Members can open topics, reply, and send one-to-one messages. Skippo issues each invitation. The board uses Node.js 24 or later and SQLite, serves plain HTML, and keeps member data on the camp host. The public hostname selected for the board is `badassblacksheep.org`.
+
+[Run the board on a Mac, connect the domain, and back it up](docs/hosting.md)

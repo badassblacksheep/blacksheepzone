@@ -1,0 +1,14 @@
+{
+  "name": "blacksheepzone",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node board/server.mjs",
+    "owner": "node board/manage.mjs owner",
+    "test": "node --test test/*.test.mjs",
+    "test:http": "node test/http-smoke.mjs"
+  }
+}
