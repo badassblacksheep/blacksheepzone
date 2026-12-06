@@ -369,7 +369,7 @@ textarea {
 
 .roster-grid {
   width:100%;
-  min-width:39rem;
+  min-width:58rem;
   border-collapse:collapse;
   background:var(--surface);
   font:.9rem/1.5 var(--mono);
@@ -386,6 +386,15 @@ textarea {
 .roster-grid thead {
   background:var(--shadow);
   color:var(--orchid);
+}
+
+.roster-handle {
+  display:block;
+  font-weight:normal;
+}
+
+.roster-multiline {
+  white-space:pre-line;
 }
 
 .roster-grid tbody tr:nth-child(even) {

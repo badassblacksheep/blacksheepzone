@@ -166,32 +166,43 @@ export function makeBoard(db, origin) {
     }
     if (path === '/roster' && !post) {
       const campers = many(
-          `SELECT m.id, m.handle, c.name, c.email, c.phone FROM members m
+          `SELECT m.id, m.handle, c.name, c.playa_name, c.phone, c.address, c.email, c.notes FROM members m
            LEFT JOIN roster_contacts c ON c.member_id = m.id
            WHERE m.id <> ? ORDER BY m.handle COLLATE NOCASE`, member.id);
       return text(view.roster(member, campers, url.searchParams.get('saved') === '1'));
     }
     if (path === '/roster/me') {
       if (!post) {
-        const contact = one('SELECT name, email, phone FROM roster_contacts WHERE member_id = ?', member.id);
+        const contact = one('SELECT * FROM roster_contacts WHERE member_id = ?', member.id);
         return text(view.editContact(member, contact ?? {}));
       }
       const contact = {};
+      // A camper may still have the three-field form open from before the upgrade.
+      const newFields = ['playa_name', 'address', 'notes'];
+      const oldForm = newFields.every(key => !data.has(key));
       for (const {key} of view.contactFields) {
+        if (oldForm && newFields.includes(key)) continue;
         if (!data.has(key)) bad(400, 'Incomplete contact form. Reopen your contact details and try again.');
-        contact[key] = data.get(key).trim();
+        contact[key] = data.get(key).replace(/\r\n?/g, '\n').trim();
       }
-      for (const {key, label, max} of view.contactFields) {
-        if (contact[key].length > max || /[\x00-\x1f\x7f]/.test(contact[key])) {
-          return text(view.editContact(member, contact, `Enter ${label.toLowerCase()} on one line, up to ${max} characters.`), 400);
+      for (const {key, label, max, type} of view.contactFields) {
+        if (!(key in contact)) continue;
+        const multiline = type === 'textarea';
+        const invalidChars = multiline ? /[\x00-\x09\x0b-\x1f\x7f]/ : /[\x00-\x1f\x7f]/;
+        if (contact[key].length > max || invalidChars.test(contact[key])) {
+          return text(view.editContact(member, contact,
+              `Enter ${label.toLowerCase()} as plain text${multiline ? '' : ' on one line'}, up to ${max} characters.`), 400);
         }
       }
       if (contact.email && !/^[^\s@]+@[^\s@]+$/.test(contact.email)) {
         return text(view.editContact(member, contact, 'Enter a valid email address or leave it blank.'), 400);
       }
-      run(`INSERT INTO roster_contacts(member_id, name, email, phone) VALUES(?, ?, ?, ?)
-           ON CONFLICT(member_id) DO UPDATE SET name=excluded.name, email=excluded.email, phone=excluded.phone`,
-          member.id, contact.name, contact.email, contact.phone);
+      run(`INSERT INTO roster_contacts(member_id, name, playa_name, phone, address, email, notes)
+           VALUES($id, $name, COALESCE($playa_name,''), $phone, COALESCE($address,''), $email, COALESCE($notes,''))
+           ON CONFLICT(member_id) DO UPDATE SET name=excluded.name, phone=excluded.phone, email=excluded.email,
+           playa_name=COALESCE($playa_name,roster_contacts.playa_name), address=COALESCE($address,roster_contacts.address),
+           notes=COALESCE($notes,roster_contacts.notes)`,
+          {id: member.id, playa_name: null, address: null, notes: null, ...contact});
       return redirect('/roster?saved=1');
     }
     if (path === '/new') {

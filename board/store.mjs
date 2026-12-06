@@ -46,6 +46,12 @@ export function openStore(file = process.env.BOARD_DB || 'data/board.sqlite') {
     CREATE TABLE IF NOT EXISTS attempts(key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS attempt_expiry ON attempts(expires);
   `);
+  transaction(db, () => {
+    const columns = new Set(db.prepare('PRAGMA table_info(roster_contacts)').all().map(column => column.name));
+    for (const column of ['playa_name', 'address', 'notes']) {
+      if (!columns.has(column)) db.exec(`ALTER TABLE roster_contacts ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+    }
+  });
   return db;
 }
 

@@ -67,8 +67,15 @@ try {
   assert.equal(await call(session + '/title'), 'Camp Roster · Black Sheep Zone');
   await click('a[href="/roster/me"]');
   await fill('[name=name]', 'Fleece');
+  await fill('[name=playa_name]', 'Night Kite');
+  await fill('[name=address]', '101 Test Lane');
+  await fill('[name=notes]', 'Ride share');
   await click('form[action="/roster/me"] button');
   assert.equal(await call(await element('[role=status]') + '/text'), 'Your contact details were saved.');
+  await click('a[href="/roster/me"]');
+  assert.equal(await call(await element('[name=playa_name]') + '/property/value'), 'Night Kite');
+  assert.equal(await call(await element('[name=address]') + '/property/value'), '101 Test Lane');
+  assert.equal(await call(await element('[name=notes]') + '/property/value'), 'Ride share');
   await click('a[href="/invites"]');
   await fill('[name=label]', 'guest');
   await click('form[action="/invites"] button');

@@ -1,5 +1,9 @@
 import {afterEach, beforeEach, test} from 'node:test';
 import assert from 'node:assert/strict';
+import {mkdtempSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
 import {openStore, issueCode, now, digest} from '../board/store.mjs';
 import {makeBoard} from '../board/app.mjs';
 
@@ -97,7 +101,8 @@ test('expired codes and sessions are denied; account handle conflicts preserve t
 });
 
 test('roster is members-only, lists every other camper once, and lets members edit only their own contact', async () => {
-  const contact = {name: 'Fleece & Wool', email: 'fleece+camp@example.test', phone: '+1 (206) 555-0100'};
+  const contact = {name: 'Fleece & Wool', playa_name: 'Night Kite', phone: '+1 (206) 555-0100',
+    address: '101 Test Lane\r\nApt 2', email: 'fleece+camp@example.test', notes: 'Ride share\r\nAsk <first>.'};
   for (const path of ['/', '/join']) assert.doesNotMatch(await (await request(path)).text(), /Camp Roster/);
   for (const path of ['/roster', '/roster/me']) {
     const response = await request(path);
@@ -107,7 +112,10 @@ test('roster is members-only, lists every other camper once, and lets members ed
   }
   assert.equal((await request('/roster/me', contact)).status, 401);
   const owner = await member('Wool', 'owner');
-  assert.match(await (await request('/roster', undefined, owner)).text(), /No other campers have joined/);
+  const empty = await (await request('/roster', undefined, owner)).text();
+  assert.match(empty, /colspan="6">No other campers have joined/);
+  assert.deepEqual([...empty.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(m => m[1]),
+      ['Name', 'Playa Name', 'Phone Number', 'Address', 'Email', 'Notes']);
   const first = await member('Fleece'), second = await member('Aster');
   const ownerId = db.prepare('SELECT id FROM members WHERE owner=1').get().id;
   const write = await request('/roster/me', {...contact, member_id: ownerId}, first);
@@ -125,13 +133,47 @@ test('roster is members-only, lists every other camper once, and lets members ed
   assert.equal((rows.match(/<tr>/g) || []).length, 2);
   assert.match(rows, /@Aster[\s\S]+@Fleece/);
   assert.match(rows, /Fleece &amp; Wool/);
+  assert.match(rows, /Night Kite/);
+  assert.match(rows, /101 Test Lane\nApt 2/);
+  assert.match(rows, /Ride share\nAsk &lt;first&gt;\./);
+  const edit = await (await request('/roster/me', undefined, first)).text();
+  assert.match(edit, /name="playa_name"[^>]+value="Night Kite"/);
+  assert.match(edit, /<textarea name="address"[^>]*>101 Test Lane\nApt 2<\/textarea>/);
+  assert.match(edit, /<textarea name="notes"[^>]*>Ride share\nAsk &lt;first&gt;\.<\/textarea>/);
   assert.ok(rows.includes(contact.email) && rows.includes(contact.phone));
   assert.doesNotMatch(rows, /@Wool/);
-  assert.doesNotMatch(await getRoster(first), /@Fleece|fleece\+camp|555-0100/);
+  assert.doesNotMatch(await getRoster(first), /@Fleece|fleece\+camp|555-0100|Test Lane|Night Kite|Ride share/);
   assert.match(await getRoster(second), /@Wool/);
   assert.equal((await request('/roster/me', {...contact, email: 'invalid'}, first)).status, 400);
   assert.equal((await request('/roster/me', {...contact, name: 'x'.repeat(81)}, first)).status, 400);
-  assert.ok((await getRoster(owner)).includes(contact.email));
-  assert.equal((await request('/roster/me', {name: '', email: '', phone: ''}, first)).status, 303);
-  assert.doesNotMatch(await getRoster(owner), /fleece\+camp|555-0100/);
+  assert.equal((await request('/roster/me', {...contact, playa_name: 'Night\nKite'}, first)).status, 400);
+  assert.equal((await request('/roster/me', {...contact, notes: 'x'.repeat(2001)}, first)).status, 400);
+  assert.equal((await request('/roster/me', {name: 'Old form', phone: '', email: '', address: ''}, first)).status, 400);
+  assert.equal((await request('/roster/me', {name: 'Old form', phone: '', email: contact.email}, first)).status, 303);
+  const legacyEdit = await getRoster(owner);
+  assert.ok([contact.email, 'Old form', 'Night Kite', 'Test Lane', 'Ride share'].every(value => legacyEdit.includes(value)));
+  assert.equal((await request('/roster/me', {name: '', playa_name: '', phone: '', address: '', email: '', notes: ''}, first)).status, 303);
+  assert.doesNotMatch(await getRoster(owner), /fleece\+camp|555-0100|Test Lane|Night Kite|Ride share/);
+});
+
+test('a previous roster keeps the saved name, phone and email through upgrade and restart', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'bsz-roster-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const file = join(dir, 'board.sqlite');
+  const old = new DatabaseSync(file);
+  old.exec(`CREATE TABLE members(id INTEGER PRIMARY KEY, handle TEXT UNIQUE COLLATE NOCASE NOT NULL,
+      password TEXT NOT NULL, owner INTEGER NOT NULL DEFAULT 0 CHECK(owner IN (0,1)));
+    CREATE TABLE roster_contacts(member_id INTEGER PRIMARY KEY REFERENCES members(id) ON DELETE CASCADE,
+      name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL);
+    INSERT INTO members VALUES(1,'Fleece','fixture',0);
+    INSERT INTO roster_contacts VALUES(1,'Fleece','fleece@example.test','555-0100');`);
+  old.close();
+  for (let i = 0; i < 2; i++) {
+    const upgraded = openStore(file);
+    try {
+      assert.deepEqual({...upgraded.prepare('SELECT * FROM roster_contacts WHERE member_id=1').get()},
+          {member_id: 1, name: 'Fleece', email: 'fleece@example.test', phone: '555-0100',
+            playa_name: '', address: '', notes: ''});
+    } finally { upgraded.close(); }
+  }
 });
