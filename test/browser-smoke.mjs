@@ -87,7 +87,13 @@ try {
     title: 'Cut and deburr', description: 'Prep the skirt panels', location: 'SODO', name: 'Deburr',
     starts: date + ' 09:00', ends: date + ' 12:00', arrival: 'Test crew entrance',
   })) await fill('[name="' + name + '"]', value);
+  const invalidFields = await call(session + '/execute/sync', {
+    script: "return [...document.querySelector('form[action=\"/build/new\"]').elements].filter(el=>el.willValidate && !el.validity.valid).map(el=>[el.name, el.validationMessage]);",
+    args: [],
+  });
+  assert.deepEqual(invalidFields, []);
   await click('form[action="/build/new"] button');
+  await element('form[action$="/publish"]');
   const event = new URL(await call(session + '/url')).pathname;
   assert.match(event, /^\/build\/parties\/\d+$/);
   await call(session + '/execute/sync', {
@@ -124,7 +130,7 @@ try {
 } catch (error) {
   if (session) {
     const view = await call(session + '/execute/sync', {
-      script: "return {title: document.title, path: location.pathname, heading: document.querySelector('h1')?.textContent, notices: [...document.querySelectorAll('main .pad > p')].map(p => p.textContent).join(' ').slice(0,300)}",
+      script: "return {title: document.title, path: location.pathname, heading: document.querySelector('h1')?.textContent, invalid: [...document.querySelectorAll('main input:invalid, main textarea:invalid')].map(e=>[e.name,e.validationMessage]), notices: [...document.querySelectorAll('main .pad > p')].map(p => p.textContent).join(' ').slice(0,300)}",
       args: [],
     }).catch(() => ({}));
     console.error('Visible browser state:', JSON.stringify(view).replace(/[\w-]{40,}/g, '[redacted]'));
