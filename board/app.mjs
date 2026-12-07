@@ -1,6 +1,7 @@
 import {Buffer} from 'node:buffer';
 import {readFileSync} from 'node:fs';
 import {DAY, now, token, digest, transaction, issueCode, passwordHash, matchesPassword, BoardError} from './store.mjs';
+import {buildRoute} from './build/routes.mjs';
 import * as view from './views.mjs';
 
 const pageSize = 30;
@@ -9,6 +10,7 @@ const bad = (status, message) => {
 };
 const publicFiles = new Map([
   ['/board.css', ['board.css', 'text/css; charset=utf-8']], ['/ram.webp', ['ram.webp', 'image/webp']],
+  ['/build-counts.js', ['build-counts.js', 'text/javascript']],
   ['/earl.jpg', ['earl.jpg', 'image/jpeg']]
 ].map(([path, [file, type]]) => [path, {body: readFileSync(new URL('./public/' + file, import.meta.url)), type}]));
 
@@ -95,6 +97,8 @@ export function makeBoard(db, origin) {
         one('SELECT m.id,m.handle,m.owner FROM sessions s JOIN members m ON m.id=s.member_id WHERE s.digest=? AND s.expires>?',
             sessionKey, now()) :
         null;
+    if (path === '/build' || path.startsWith('/build/'))
+      return buildRoute({db, member, path, post, data, text, redirect});
     const page = Number(url.searchParams.get('page') || 0);
     if (!Number.isSafeInteger(page) || page < 0 || page > 1_000_000) bad(400, 'Invalid page.');
     if (path === '/login' && post) {
@@ -283,9 +287,10 @@ export function makeBoard(db, origin) {
           status);
     }
     if (!response.headers.has('cache-control')) response.headers.set('cache-control', 'private, no-store');
+    const buildPolicy = new URL(req.url).pathname.startsWith('/build') ? "; script-src 'self'; connect-src 'self'" : '';
     response.headers.set(
         'content-security-policy',
-        'default-src \'none\'; img-src \'self\'; style-src \'self\'; form-action \'self\'; frame-ancestors \'none\'; base-uri \'none\'');
+        'default-src \'none\'; img-src \'self\'; style-src \'self\'; form-action \'self\'; frame-ancestors \'none\'; base-uri \'none\'' + buildPolicy);
     response.headers.set('referrer-policy', 'same-origin');
     response.headers.set('x-content-type-options', 'nosniff');
     return response;
