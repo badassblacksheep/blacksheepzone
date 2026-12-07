@@ -1,5 +1,7 @@
 # Black Sheep Zone
 
+[![Camp board CI](https://github.com/badassblacksheep/blacksheepzone/actions/workflows/board.yml/badge.svg?branch=main)](https://github.com/badassblacksheep/blacksheepzone/actions/workflows/board.yml?query=branch%3Amain)
+
 Black Sheep Zone is a Seattle camp forming around BAAABS, the giant black sheep taking shape on Earl, a 2007 Thomas rear-engine school bus. The aim for Black Rock City 2027 is a small home base for the people who put the sheep together, take people out on the playa, and stay to pack it all up.
 
 Gay-friendly, queer-friendly, military-veteran-friendly, and glad of good company. First-time burners, old hands, friends, and solo arrivals are welcome. You can spend a Saturday with Earl, ride snow with us, help from home, or just come meet people. Someone who can teach a newcomer’s name to the rest of the room has something to offer here.
