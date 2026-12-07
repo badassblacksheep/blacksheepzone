@@ -1,3 +1,4 @@
+import {isPhotoUpload, photoFormLimit} from './build/photo.mjs';
 import http from 'node:http';
 import { isIP } from 'node:net';
 import { openStore } from './store.mjs';
@@ -30,11 +31,12 @@ const server = http.createServer({ requestTimeout: 15000, headersTimeout: 10000 
     for (const [name, value] of Object.entries(incoming.headers)) {
       if (typeof value === 'string') headers.set(name, value);
     }
+    const limit = incoming.method === 'POST' && isPhotoUpload(incoming.url.split('?')[0]) ? photoFormLimit : 65536;
     const parts = [];
     let size = 0;
     for await (const part of incoming) {
       size += part.length;
-      if (size > 65536) return fail(413, 'Submission too large.');
+      if (size > limit) return fail(413, 'Submission too large.');
       parts.push(part);
     }
     const request = new Request(origin + incoming.url, {

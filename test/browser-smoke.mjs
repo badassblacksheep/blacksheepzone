@@ -51,7 +51,7 @@ try {
   start(process.execPath, ['board/server.mjs'], { env, stdio: 'ignore' });
   start('chromedriver', ['--port=19515'], { stdio: 'ignore' });
   await Promise.all([waitFor(local), waitFor(driver + '/status')]);
-  const chromeOptions = { args: ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage'] };
+  const chromeOptions = { args: ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-webgl'] };
   const result = await call('/session', { capabilities: { alwaysMatch: {
     browserName: 'chrome', 'goog:chromeOptions': chromeOptions,
   } } });
@@ -80,11 +80,60 @@ try {
   await fill('[name=label]', 'guest');
   await click('form[action="/invites"] button');
   assert.match(await call(await element('aside.notice code') + '/text'), /^[\w-]{43}$/);
-  console.log('Chrome submitted the owner and invitation forms successfully.');
+  await click('a[href="/build"]');
+  await click('a[href="/build/new"]');
+  const date = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+  for (const [name, value] of Object.entries({
+    title: 'Cut and deburr', description: 'Prep the skirt panels', location: 'SODO', name: 'Deburr',
+    starts: date + ' 09:00', ends: date + ' 12:00', arrival: 'Test crew entrance',
+  })) await fill('[name="' + name + '"]', value);
+  const invalidFields = await call(session + '/execute/sync', {
+    script: "return [...document.querySelector('form[action=\"/build/new\"]').elements].filter(el=>el.willValidate && !el.validity.valid).map(el=>[el.name, el.validationMessage]);",
+    args: [],
+  });
+  assert.deepEqual(invalidFields, []);
+  await click('form[action="/build/new"] button');
+  await element('form[action$="/publish"]');
+  const event = new URL(await call(session + '/url')).pathname;
+  assert.match(event, /^\/build\/parties\/\d+$/);
+  await call(session + '/execute/sync', {
+    script: "const options = document.querySelector('select[name=panel]').options; Array.from(options).slice(0,6).forEach(o=>o.selected=true);", args: [],
+  });
+  await click('form[action$="/assign"] button');
+  await element('.build-model[data-panels]');
+  await click('form[action$="/publish"] button');
+  await click('form[action$="/claim"] button');
+  await element('form[action$="/release"]');
+  assert.match(await call(await element('main') + '/text'), /Your signup[\s\S]*Test crew entrance/i);
+  assert.equal(await call(await element('[data-count]') + '/text'), 'Full');
+  // Rendering and pointer picking work on the lightweight model even with WebGL disabled.
+  await element('canvas:not([hidden])');
+  await click('button[data-turn="1"]');
+  await call(session + '/execute/sync', {script:"document.querySelector('canvas').scrollIntoView({block:'center'})",args:[]});
+  const hit = await call(session + '/execute/sync', {
+    script: `const c=document.querySelector('canvas'), ctx=c.getContext('2d'), r=c.getBoundingClientRect();
+      const pixels=ctx.getImageData(0,0,c.width,c.height).data;
+      const solid=(x,y)=>pixels[4*(y*c.width+x)+3]===255;
+      for(let y=5;y<c.height-5;y+=3) for(let x=5;x<c.width-5;x+=3) {
+        if(!solid(x,y)||!solid(x-4,y)||!solid(x+4,y)||!solid(x,y-4)||!solid(x,y+4)) continue;
+        return {x:Math.round(r.width*(x+.5)/c.width-r.width/2),y:Math.round(r.height*(y+.5)/c.height-r.height/2)};
+      } return null;`, args: [],
+  });
+  assert.ok(hit, 'The model painted panel geometry');
+  const canvas = await call(session + '/element', {using:'css selector',value:'canvas'});
+  await call(session + '/actions', {actions:[{type:'pointer',id:'mouse',parameters:{pointerType:'mouse'},actions:[
+    {type:'pointerMove',duration:0,origin:canvas,x:hit.x,y:hit.y},{type:'pointerDown',button:0},{type:'pointerUp',button:0}]}]});
+  await element('a[href^="https://baaabs.org/the_build.html#"]');
+  assert.match(new URL(await call(session + '/url')).pathname, /^\/build\/panels\//);
+  await call(session + '/url', {url: local + event});
+  await click('form[action$="/release"] button');
+  await element('form[action$="/claim"] button');
+  assert.equal(await call(await element('[data-count]') + '/text'), '1 seat open');
+  console.log('Chrome exercised invitations, roster, signup, release and panel selection.');
 } catch (error) {
   if (session) {
     const view = await call(session + '/execute/sync', {
-      script: "return {title: document.title, path: location.pathname, heading: document.querySelector('h1')?.textContent, notices: [...document.querySelectorAll('main .pad > p')].map(p => p.textContent).join(' ').slice(0,300)}",
+      script: "return {title: document.title, path: location.pathname, heading: document.querySelector('h1')?.textContent, invalid: [...document.querySelectorAll('main input:invalid, main textarea:invalid')].map(e=>[e.name,e.validationMessage]), notices: [...document.querySelectorAll('main .pad > p')].map(p => p.textContent).join(' ').slice(0,300)}",
       args: [],
     }).catch(() => ({}));
     console.error('Visible browser state:', JSON.stringify(view).replace(/[\w-]{40,}/g, '[redacted]'));

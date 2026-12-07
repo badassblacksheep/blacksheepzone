@@ -20,3 +20,9 @@ This repository is the working home for camp planning. The [original formation g
 Members can open topics, reply, and send one-to-one messages. Skippo issues each invitation. The board uses Node.js 24 or later and SQLite, serves plain HTML, and keeps member data on the camp host. The public hostname selected for the board is `badassblacksheep.org`.
 
 [Run the board on a Mac, connect the domain, and back it up](docs/hosting.md)
+
+## Build the Sheep
+
+Open **Build** in the camp navigation, or visit `/build`. Anyone can browse the work parties, panel register, and published recaps. Members claim one role per party. The board owner creates parties, manages the crew roster, and records the cut-and-deburr results. A fresh board has an empty schedule.
+
+[Work-party specification](docs/BuildTheSheep.spec.md) · [Hosting, catalog updates and photo backups](docs/hosting.md#work-party-board)

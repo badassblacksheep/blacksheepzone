@@ -55,3 +55,20 @@ Use a supported 64-bit Linux installation, SSH key access, Node.js 24 or later, 
 ## Run in a development checkout
 
 With Node.js 24 or later, run `npm test` for the membership and privacy tests, `npm run test:http` for the real loopback listener, and `npm start` for a temporary local installation. In another terminal in the same directory, `npm run owner` issues the first code. Development uses `data/board.sqlite` under the checkout. Git ignores that directory. Production uses the host-private path above.
+
+## Work-party board
+
+The launcher installs the work-party pages with the rest of the board. After an update, open `/build` as the owner and select **Create a party**. Enter a neighborhood in the public location field and put directions in private arrival instructions. Add roles and optional panel assignments to the draft, then publish. Members can change their seat until the start. Once the session begins, choose an outcome for every assigned panel and close the party. The organizer’s **Carry forward** list attaches outstanding work to another draft.
+
+Recap photos accept JPEGs up to 8 MiB and 36 megapixels. The Mac host uses the system image decoder. On a Linux host install ImageMagick (`magick` or `convert`) to enable uploads. Saving a photo creates a private preview. Check the picture and caption before choosing **Publish recap photo**. The sanitized pixels, caption, event records and cached panel geometry all live in the SQLite snapshot made by the existing backup command.
+
+The bundled catalog contains the Panel Workshop’s canonical IDs and 3-D panel outlines. To update it, run the following from this checkout with a local BAAABS checkout, the generated workshop GLB for that checkout, and its full commit SHA, review the generated diff, and ship the updated catalog with the board.
+
+```sh
+node scripts/import-panel-workshop.mjs /path/to/baaabs FULL_COMMIT_SHA
+npm test
+```
+
+The importer checks the GLB’s panel IDs and material names against the register and records the model’s SHA-256. The board serves the resulting lightweight panel geometry locally.
+
+On startup the board retains each previous catalog and its assignments. Unchanged IDs with identical geometry retain progress across consecutive revisions. A changed or retired surface appears in the organizer’s review list. Its original recap remains tied to the old revision. Reassign affected draft panels before publishing.

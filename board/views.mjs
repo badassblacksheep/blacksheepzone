@@ -32,8 +32,9 @@ export function frame(title, section, member, inner) {
   const nav = member ?
       [['/', 'Topic board'], ['/roster', 'Camp Roster'], ['/mail', 'Mailbox'], ...(member.owner ? [['/invites', 'Invitations']] : [])] :
       [['/', 'Sign in'], ['/join', 'Use an invite']];
+  nav.push(['/build', 'Build']);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#080710"><title>${
-      esc(title)} · Black Sheep Zone</title><link rel="icon" href="/ram.webp"><link rel="stylesheet" href="/board.css?v=roster-2"></head><body>
+      esc(title)} · Black Sheep Zone</title><link rel="icon" href="/ram.webp"><link rel="stylesheet" href="/board.css?v=build-1"></head><body>
   <a class="skip" href="#main">Skip to content</a><div class="shell"><header><div class="mast"><img src="/ram.webp" alt="" width="84" height="84"><div><p>Seattle camp bulletin board</p><a class="brand" href="/">Black Sheep Zone</a></div><span class="stamp" aria-label="Black Sheep Zone Bulletin Board System">BSZ<br>BBS</span></div>
   <nav aria-label="Board navigation">${
       nav.map(([url, t]) => `<a href="${url}" ${t === section ? 'aria-current="page"' : ''}>${t}</a>`).join('')}${
