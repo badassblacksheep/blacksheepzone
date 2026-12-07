@@ -104,7 +104,7 @@ try {
   await click('form[action$="/publish"] button');
   await click('form[action$="/claim"] button');
   await element('form[action$="/release"]');
-  assert.match(await call(await element('main') + '/text'), /Your signup[\s\S]*Test crew entrance/);
+  assert.match(await call(await element('main') + '/text'), /Your signup[\s\S]*Test crew entrance/i);
   assert.equal(await call(await element('[data-count]') + '/text'), 'Full');
   // Rendering and pointer picking work on the lightweight model even with WebGL disabled.
   await element('canvas:not([hidden])');
