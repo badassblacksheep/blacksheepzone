@@ -100,8 +100,10 @@ try {
     script: "const options = document.querySelector('select[name=panel]').options; Array.from(options).slice(0,6).forEach(o=>o.selected=true);", args: [],
   });
   await click('form[action$="/assign"] button');
+  await element('.build-model[data-panels]');
   await click('form[action$="/publish"] button');
   await click('form[action$="/claim"] button');
+  await element('form[action$="/release"]');
   assert.match(await call(await element('main') + '/text'), /Your signup[\s\S]*Test crew entrance/);
   assert.equal(await call(await element('[data-count]') + '/text'), 'Full');
   // Rendering and pointer picking work on the lightweight model even with WebGL disabled.
@@ -125,6 +127,7 @@ try {
   assert.match(new URL(await call(session + '/url')).pathname, /^\/build\/panels\//);
   await call(session + '/url', {url: local + event});
   await click('form[action$="/release"] button');
+  await element('form[action$="/claim"] button');
   assert.equal(await call(await element('[data-count]') + '/text'), '1 seat open');
   console.log('Chrome exercised invitations, roster, signup, release and panel selection.');
 } catch (error) {
