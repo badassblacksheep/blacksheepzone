@@ -582,3 +582,17 @@ footer {
     max-height:230px;
   }
 }
+
+.build-model { margin-block:1rem; background:var(--night); border:1px solid var(--rule); }
+.build-model canvas { width:100%; height:auto; aspect-ratio:100/44; touch-action:none; cursor:grab; }
+.build-model canvas:active { cursor:grabbing; }
+.model-tools,.model-status { padding:8px 12px; }
+.model-tools button { margin-right:.35em; }
+.model-selected,.model-finished { display:inline-block; padding:.15em .45em; margin:.25em; font:.8rem var(--mono); }
+.model-selected { border:2px solid var(--lime); }
+.model-finished { background:#599e88; color:var(--night); }
+.panel-register { columns:2 23rem; }
+.panel-register li { break-inside:avoid; margin-bottom:.45rem; }
+.recap-photo img { display:block; max-width:100%; height:auto; }
+button:disabled { opacity:.5; cursor:default; }
+#roles li, details form { margin-bottom:.8rem; }

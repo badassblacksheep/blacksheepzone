@@ -1,3 +1,4 @@
+import {loadBundledCatalog} from './build/catalog.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {createHash, randomBytes, scrypt, timingSafeEqual} from 'node:crypto';
 import {mkdirSync, readFileSync} from 'node:fs';
@@ -48,6 +49,8 @@ export function openStore(file = process.env.BOARD_DB || 'data/board.sqlite') {
   `);
   transaction(db, () => {
     db.exec(readFileSync(new URL('./build/schema.sql', import.meta.url), 'utf8'));
+    db.exec(readFileSync(new URL('./build/panels.sql', import.meta.url), 'utf8'));
+    loadBundledCatalog(db);
     const columns = new Set(db.prepare('PRAGMA table_info(roster_contacts)').all().map(column => column.name));
     for (const column of ['playa_name', 'address', 'notes']) {
       if (!columns.has(column)) db.exec(`ALTER TABLE roster_contacts ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);

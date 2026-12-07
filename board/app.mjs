@@ -1,3 +1,4 @@
+import {isPhotoUpload, photoFormLimit} from './build/photo.mjs';
 import {Buffer} from 'node:buffer';
 import {readFileSync} from 'node:fs';
 import {DAY, now, token, digest, transaction, issueCode, passwordHash, matchesPassword, BoardError} from './store.mjs';
@@ -10,6 +11,7 @@ const bad = (status, message) => {
 };
 const publicFiles = new Map([
   ['/board.css', ['board.css', 'text/css; charset=utf-8']], ['/ram.webp', ['ram.webp', 'image/webp']],
+  ['/build-model.js', ['build-model.js', 'text/javascript']],
   ['/build-counts.js', ['build-counts.js', 'text/javascript']],
   ['/earl.jpg', ['earl.jpg', 'image/jpeg']]
 ].map(([path, [file, type]]) => [path, {body: readFileSync(new URL('./public/' + file, import.meta.url)), type}]));
@@ -85,11 +87,16 @@ export function makeBoard(db, origin) {
     if (post) {
       if (req.headers.get('origin') !== origin)
         bad(403, 'Reopen the board at its configured address and submit again.');
-      if (req.headers.get('content-type')?.split(';')[0] !== 'application/x-www-form-urlencoded')
-        bad(415, 'Use the board form.');
-      const body = await req.text();
-      if (Buffer.byteLength(body) > 65536) bad(413, 'This submission is too large.');
-      data = new URLSearchParams(body);
+      if (isPhotoUpload(path)) {
+        if (req.headers.get('content-type')?.split(';')[0] !== 'multipart/form-data') bad(415, 'Use the photo form.');
+        if (Number(req.headers.get('content-length')) > photoFormLimit) bad(413, 'Photo too large.');
+      } else {
+        if (req.headers.get('content-type')?.split(';')[0] !== 'application/x-www-form-urlencoded')
+          bad(415, 'Use the board form.');
+        const body = await req.text();
+        if (Buffer.byteLength(body) > 65536) bad(413, 'This submission is too large.');
+        data = new URLSearchParams(body);
+      }
     }
     const supplied = cookieValue(req.headers, cookieName);
     const sessionKey = /^[\w-]{43}$/.test(supplied) ? digest(supplied) : null;
@@ -98,7 +105,7 @@ export function makeBoard(db, origin) {
             sessionKey, now()) :
         null;
     if (path === '/build' || path.startsWith('/build/'))
-      return buildRoute({db, member, path, post, data, text, redirect});
+      return buildRoute({db, member, path, post, data, text, redirect, req, url});
     const page = Number(url.searchParams.get('page') || 0);
     if (!Number.isSafeInteger(page) || page < 0 || page > 1_000_000) bad(400, 'Invalid page.');
     if (path === '/login' && post) {
